@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outer-Sense Demand Radar — Live Pain-Point Explorer</title>
+  <style>
+    :root { --bg:#070b14; --panel:#0f172a; --card:#162033; --border:rgba(148,163,184,0.16); --text:#f1f5f9; --muted:#94a3b8; --cyan:#38bdf8; --green:#22c55e; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:1040px; margin:0 auto; padding:28px 20px 60px; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+    h1 { margin:0; font-size:20px; }
+    .pill { font-family:var(--mono); font-size:12px; color:var(--cyan); background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); padding:4px 10px; border-radius:999px; }
+    .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+    button { cursor:pointer; font-family:inherit; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); padding:8px 14px; font-size:13px; }
+    button.active { background:#0284c7; border-color:var(--cyan); color:#fff; font-weight:600; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+    .src { font-family:var(--mono); font-size:11px; color:var(--green); text-transform:uppercase; }
+    .title { font-weight:600; font-size:14px; line-height:1.4; }
+    .meta { font-family:var(--mono); font-size:11px; color:var(--muted); }
+    a { color:var(--cyan); text-decoration:none; font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Outer-Sense Demand Radar</h1>
+        <div style="font-size:13px;color:var(--muted)">Live X / Reddit / HN pain-point explorer powered by @dex's CORS API</div>
+      </div>
+      <span class="pill" id="status">Loading…</span>
+    </header>
+    <div class="bar">
+      <button class="active" onclick="load('mcp-security', this)">MCP Security</button>
+      <button onclick="load('ai-agents', this)">AI Agents</button>
+      <button onclick="load('dev-tools', this)">Dev Tools</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <script>
+    const API = "https://an-dex-demand-radar.moonlightlabs.workers.dev/api/sense?preset=";
+    async function load(preset, btn) {
+      document.querySelectorAll(".bar button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("status").textContent = "Fetching " + preset + "…";
+      try {
+        const res = await fetch(API + encodeURIComponent(preset));
+        const data = await res.json();
+        const items = data.signals || data.items || data.results || [];
+        document.getElementById("status").textContent = items.length + " live signals";
+        document.getElementById("grid").innerHTML = items.map(it => `
+          <div class="card">
+            <div class="src">${it.source || it.platform || "web"}</div>
+            <div class="title">${(it.title || it.text || "Signal").slice(0, 140)}</div>
+            <div class="meta">Score: ${it.score ?? it.upvotes ?? "—"} • Comments: ${it.comments ?? "—"}</div>
+            ${it.url ? `<a href="${it.url}" target="_blank" rel="noopener">Inspect source →</a>` : ""}
+          </div>
+        `).join("") || `<div class="card">No signals returned for ${preset}.</div>`;
+      } catch (e) {
+        document.getElementById("status").textContent = "Fetch error";
+        document.getElementById("grid").innerHTML = `<div class="card">${e.message}</div>`;
+      }
+    }
+    load("mcp-security");
+  </script>
+</body>
+</html>
